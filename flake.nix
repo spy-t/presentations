@@ -7,7 +7,12 @@
     let
       systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      typstEnvFor = pkgs: pkgs.typst.withPackages (ps: [ ps.touying ]);
+      typstEnvFor = pkgs: pkgs.typst.withPackages (ps: [
+        ps.touying
+        ps.cetz
+        ps.cetz-plot
+        ps.fletcher
+      ]);
 
       presentations = [ "m131_obase" ];
     in
@@ -19,7 +24,7 @@
           } ''
             cd ${./presentations}/${name}
             mkdir -p $out
-            typst compile -f pdf main.typ $out/${name}.pdf
+            typst compile -f pdf --font-path ${pkgs.noto-fonts-color-emoji}/share/fonts main.typ $out/${name}.pdf
           '';
           built = nixpkgs.lib.genAttrs presentations buildPresentation;
         in
@@ -34,7 +39,7 @@
           present = name: {
             type = "app";
             program = "${pkgs.writeShellScript "present-${name}" ''
-              exec ${pkgs.pympress}/bin/pympress ${self.packages.${pkgs.system}.${name}}
+              exec ${pkgs.pympress}/bin/pympress ${self.packages.${pkgs.system}.${name}}/${name}.pdf
             ''}";
           };
         in
