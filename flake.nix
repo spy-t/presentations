@@ -12,9 +12,11 @@
         ps.cetz
         ps.cetz-plot
         ps.fletcher
+        ps.codly
+        ps.codly-languages
       ]);
 
-      presentations = [ "m131_obase" ];
+      presentations = [ "m131_obase" "m135_rust_fearless_concurrency" ];
     in
     {
       packages = forAllSystems (pkgs:
@@ -27,8 +29,16 @@
             typst compile -f pdf --font-path ${pkgs.noto-fonts-color-emoji}/share/fonts main.typ $out/${name}.pdf
           '';
           built = nixpkgs.lib.genAttrs presentations buildPresentation;
+
+          m135_rust_fearless_concurrency_demo = pkgs.rustPlatform.buildRustPackage {
+            pname = "fearless";
+            version = "0.1.0";
+            src = ./presentations/m135_rust_fearless_concurrency;
+            cargoLock.lockFile = ./presentations/m135_rust_fearless_concurrency/Cargo.lock;
+          };
         in
         built // {
+          inherit m135_rust_fearless_concurrency_demo;
           default = pkgs.linkFarm "presentations"
             (map (n: { name = n; path = built.${n}; }) presentations);
         }
@@ -57,6 +67,11 @@
               pkgs.tinymist
               pkgs.mermaid-cli
               pkgs.pympress
+              # rust demo
+              pkgs.cargo
+              pkgs.rustc
+              pkgs.rust-analyzer
+              pkgs.clippy
             ];
             # tinymist resolves @preview packages from the nix store instead of downloading
             env.TYPST_PACKAGE_CACHE_PATH = "${typstEnv}/lib/typst/packages";
